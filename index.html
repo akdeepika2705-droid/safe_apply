@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobGuard — Fake Job Posting Detector</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: #e0f2fe;
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-tile: #f8fafc;
+      --text-main: #1e293b;
+      --text-heading: #0f172a;
+      --text-muted: #64748b;
+      --border-subtle: #e2e8f0;
+    }
+
+    body.dark-mode {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-tile: #1e293b;
+      --text-main: #e2e8f0;
+      --text-heading: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-subtle: #334155;
+      --accent-soft: rgba(2, 132, 199, 0.2);
+    }
+
+    body {
+      background-color: var(--bg-page);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .navbar {
+      background-color: #0f172a;
+    }
+
+    .hero-section {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0369a1 100%);
+      color: #ffffff;
+      padding: 2rem 0;
+      margin-bottom: 1.75rem;
+    }
+
+    .hero-section p {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .text-muted {
+      color: var(--text-muted) !important;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus,
+    .btn-primary:active {
+      background-color: var(--accent-hover) !important;
+      border-color: var(--accent-hover) !important;
+    }
+
+    .btn-outline-primary {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-outline-primary:hover,
+    .btn-outline-primary.active,
+    .btn-check:checked + .btn-outline-primary {
+      background-color: var(--accent) !important;
+      border-color: var(--accent) !important;
+      color: #ffffff !important;
+    }
+
+    .accent-icon {
+      color: var(--accent) !important;
+    }
+
+    .info-tile {
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      height: 100%;
+    }
+
+    .info-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .status-banner-genuine {
+      background-color: #ecfdf5;
+      border-left: 5px solid #10b981;
+      color: #065f46;
+    }
+
+    .status-banner-suspicious {
+      background-color: #fef2f2;
+      border-left: 5px solid #ef4444;
+      color: #991b1b;
+    }
+
+    body.dark-mode .status-banner-genuine {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+
+    body.dark-mode .status-banner-suspicious {
+      background-color: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+    }
+
+    .circular-gauge {
+      --gauge-pct: 0;
+      --gauge-color: #10b981;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: conic-gradient(var(--gauge-color) calc(var(--gauge-pct) * 1%), rgba(148, 163, 184, 0.25) 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.35s ease;
+    }
+
+    .circular-gauge-inner {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background-color: var(--bg-card);
+      color: var(--text-heading);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .history-list-scroll {
+      max-height: 360px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .history-item {
+      cursor: pointer;
+      border-color: var(--border-subtle) !important;
+      transition: background-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      background-color: var(--bg-tile);
+    }
+
+    textarea#jobText,
+    .form-control {
+      background-color: var(--bg-card);
+      color: var(--text-heading);
+      border-color: var(--border-subtle);
+      resize: vertical;
+      min-height: 220px;
+      font-size: 0.95rem;
+    }
+
+    textarea#jobText:focus {
+      background-color: var(--bg-card);
+      color: var(--text-heading);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 0.2rem rgba(2, 132, 199, 0.2);
+    }
+
+    .highlighted-post-box {
+      background-color: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    mark.risk-highlight {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-weight: 600;
+    }
+
+    .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .fade-in-result {
+      animation: fadeSlideUp 0.3s ease forwards;
+    }
+
+    @media (min-width: 992px) {
+      .sticky-right-col {
+        position: sticky;
+        top: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-dark py-3">
+    <div class="container">
+      <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0 flex-wrap">
+        <i class="bi bi-shield-check accent-icon"></i> JobGuard
+        <span class="badge bg-secondary fw-normal fs-6 ms-1">Job Posting Analyzer</span>
+      </span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="text-light small opacity-75 d-none d-sm-inline">ML Model + Rule Screening</span>
+        <button type="button" class="btn btn-outline-light btn-sm" id="darkModeToggle" aria-pressed="false">
+          <i class="bi bi-moon-stars me-1" aria-hidden="true"></i> Dark mode
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div class="container">
+      <h1 class="h2 fw-bold mb-1">Check before you apply</h1>
+      <p class="mb-0 small">Spot risky job offers, fees, and credential traps before sharing your details.</p>
+    </div>
+  </section>
+
+  <div class="container pb-5">
+    <div class="row g-4">
+      <div class="col-lg-8">
+
+        <!-- Job Description Analyzer -->
+        <div class="card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+              <h5 class="fw-bold mb-1">Job Description Analyzer</h5>
+              <p class="text-muted small mb-0">Paste the complete job post below to check for scam signals and extract key details.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn btn-outline-primary btn-sm" id="loadSampleScam">Try Scam Sample</button>
+              <button class="btn btn-outline-primary btn-sm" id="loadSampleReal">Try Genuine Sample</button>
+            </div>
+          </div>
+
+          <textarea id="jobText" class="form-control mb-3" placeholder="Paste job title, company name, salary, responsibilities, requirements, and contact details here..."></textarea>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="text-muted small" id="charCount">0 characters</span>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn btn-outline-primary" id="clearBtn">Clear</button>
+              <button class="btn btn-primary px-4 fw-semibold" id="checkBtn">
+                <i class="bi bi-search me-1"></i> Check Job Post
+              </button>
+            </div>
+          </div>
+
+          <div id="errorBox" class="alert alert-danger mt-3 mb-0 d-none" role="alert"></div>
+        </div>
+
+        <!-- Friendly Empty State Before First Check -->
+        <div id="emptyStateCard" class="card p-4 mb-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-compass accent-icon me-2"></i>How to Check a Job Post</h6>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="info-tile d-flex align-items-start gap-2">
+                <span class="step-badge">1</span>
+                <div>
+                  <div class="fw-semibold small">Paste</div>
+                  <div class="text-muted small">Copy the full job role, pay, and contact details into the box above.</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-tile d-flex align-items-start gap-2">
+                <span class="step-badge">2</span>
+                <div>
+                  <div class="fw-semibold small">Check</div>
+                  <div class="text-muted small">Run the ML model and rule screening to spot risky wording.</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-tile d-flex align-items-start gap-2">
+                <span class="step-badge">3</span>
+                <div>
+                  <div class="fw-semibold small">Verify</div>
+                  <div class="text-muted small">Confirm the role and recruiter on the official company site before acting.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingBox" class="card p-5 text-center mb-4 d-none">
+          <div class="spinner-border accent-icon mx-auto mb-3" role="status"></div>
+          <p class="mb-0 text-muted fw-semibold">Analyzing job description...</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsSection" class="d-none">
+
+          <!-- Prediction Result -->
+          <div id="predictionBanner" class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+              <div class="flex-grow-1">
+                <span class="small fw-semibold text-uppercase opacity-75">Prediction Result</span>
+                <h3 class="fw-bold mb-1 mt-1" id="predictionLabel">--</h3>
+                <p class="mb-1 fw-semibold small" id="plainVerdictSummary"></p>
+                <p class="mb-0 small opacity-75" id="ruleTriggerNote"></p>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button class="btn btn-sm btn-outline-primary" id="copyReportBtn" type="button">
+                  <i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy report
+                </button>
+              </div>
+            </div>
+
+            <!-- Separated Signals Side by Side with Circular Gauge -->
+            <div class="row g-3 mt-2 align-items-stretch">
+              <div class="col-sm-6">
+                <div class="info-tile d-flex align-items-center justify-content-between gap-3">
+                  <div>
+                    <div class="small fw-semibold text-uppercase text-muted">Model score</div>
+                    <div class="small text-muted mt-1">ML suspicion estimate</div>
+                  </div>
+                  <div class="circular-gauge" id="scoreGauge">
+                    <div class="circular-gauge-inner" id="suspicionScoreVal">--%</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="info-tile d-flex flex-column justify-content-center">
+                  <div class="small fw-semibold text-uppercase text-muted">Rule flags</div>
+                  <div class="fs-2 fw-bold mt-1" id="ruleFlagsCountVal">0</div>
+                  <div class="small text-muted">Matched heuristic rules</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert alert-warning d-flex align-items-center gap-2 mt-3 mb-0 py-2 px-3 small">
+              <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+              <span><strong>Disclaimer:</strong> This prediction is not proof of legitimacy. Always verify the company and recruiter independently before sharing personal details or applying.</span>
+            </div>
+          </div>
+
+          <!-- Highlighted Pasted Job Post -->
+          <div class="card p-4 mb-4">
+            <h6 class="fw-bold mb-2"><i class="bi bi-highlighter accent-icon me-2"></i>Highlighted Job Post</h6>
+            <p class="text-muted small mb-3">Risky phrases and trigger words detected in the pasted text are highlighted in red.</p>
+            <div id="highlightedPostText" class="highlighted-post-box"></div>
+          </div>
+
+          <!-- Extracted Key Information -->
+          <div class="card p-4 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-card-list accent-icon me-2"></i>Extracted Job Information</h6>
+            <div class="row g-3">
+              <div class="col-md-4 col-sm-6">
+                <div class="info-tile">
+                  <div class="info-label"><i class="bi bi-building accent-icon" aria-hidden="true"></i> Company</div>
+                  <div class="info-value" id="extCompany">--</div>
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-6">
+                <div class="info-tile">
+                  <div class="info-label"><i class="bi bi-briefcase accent-icon" aria-hidden="true"></i> Role / Title</div>
+                  <div class="info-value" id="extRole">--</div>
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-6">
+                <div class="info-tile">
+                  <div class="info-label"><i class="bi bi-currency-rupee accent-icon" aria-hidden="true"></i> Salary / Stipend</div>
+                  <div class="info-value" id="extSalary">--</div>
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-6">
+                <div class="info-tile">
+                  <div class="info-label"><i class="bi bi-geo-alt-fill accent-icon" aria-hidden="true"></i> Location</div>
+                  <div class="info-value" id="extLocation">--</div>
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-12">
+                <div class="info-tile">
+                  <div class="info-label"><i class="bi bi-award accent-icon" aria-hidden="true"></i> Experience Required</div>
+                  <div class="info-value" id="extExperience">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rule Flags Detection & Reasons Behind Prediction -->
+          <div class="row g-4 mb-4">
+            <div class="col-md-6">
+              <div class="card p-4 h-100">
+                <h6 class="fw-bold mb-3"><i class="bi bi-flag-fill accent-icon me-2"></i>Rule Flags Detected</h6>
+                <div id="keywordsContainer" class="d-flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card p-4 h-100">
+                <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill accent-icon me-2"></i>Reasons Behind Prediction</h6>
+                <ul id="reasonsList" class="mb-0 ps-3 small text-secondary lh-lg"></ul>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column: Sticky Checklist + History -->
+      <div class="col-lg-4">
+        <div class="sticky-right-col">
+
+          <!-- Fresher Safety Checklist -->
+          <div class="card p-4 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-check2-square accent-icon me-2"></i>Fresher Safety Checklist</h6>
+            <ul class="list-unstyled mb-0 small d-flex flex-column gap-3">
+              <li class="d-flex gap-2">
+                <i class="bi bi-shield-x accent-icon mt-1"></i>
+                <span><strong>Never pay to secure a job.</strong> Legitimate employers never charge registration, laptop, or training fees.</span>
+              </li>
+              <li class="d-flex gap-2">
+                <i class="bi bi-person-check accent-icon mt-1"></i>
+                <span><strong>Verify the recruiter's identity.</strong> Check for an official corporate email domain and LinkedIn presence.</span>
+              </li>
+              <li class="d-flex gap-2">
+                <i class="bi bi-globe accent-icon mt-1"></i>
+                <span><strong>Check the official careers page.</strong> Confirm the exact role ID is listed on the company's website.</span>
+              </li>
+              <li class="d-flex gap-2">
+                <i class="bi bi-lock accent-icon mt-1"></i>
+                <span><strong>Never share OTPs or bank credentials.</strong> Do not share UPI PINs, CVVs, or ID copies before a verified offer.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Analysis History -->
+          <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-clock-history accent-icon me-2"></i>Analysis History</h6>
+              <button class="btn btn-link btn-sm text-danger text-decoration-none p-0" id="clearHistoryBtn">Clear</button>
+            </div>
+
+            <div class="btn-group btn-group-sm w-100 mb-3" role="group" aria-label="History filters">
+              <button type="button" class="btn btn-outline-primary active" data-filter="ALL" id="filterAll">All</button>
+              <button type="button" class="btn btn-outline-primary" data-filter="SUSPICIOUS" id="filterSuspicious">Suspicious</button>
+              <button type="button" class="btn btn-outline-primary" data-filter="GENUINE" id="filterGenuine">Genuine</button>
+            </div>
+
+            <div id="historyList" class="d-flex flex-column gap-2 history-list-scroll">
+              <p class="text-muted small mb-0">No previous checks saved yet.</p>
+            </div>
+
+            <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-3 d-none" id="showMoreHistoryBtn">
+              Show more
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:5000/predict";
+    const HISTORY_KEY = "jobguard_history_v2";
+    const THEME_KEY = "jobguard_dark_mode";
+
+    const jobText = document.getElementById("jobText");
+    const charCount = document.getElementById("charCount");
+    const checkBtn = document.getElementById("checkBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorBox = document.getElementById("errorBox");
+    const emptyStateCard = document.getElementById("emptyStateCard");
+    const loadingBox = document.getElementById("loadingBox");
+    const resultsSection = document.getElementById("resultsSection");
+    const historyList = document.getElementById("historyList");
+    const showMoreHistoryBtn = document.getElementById("showMoreHistoryBtn");
+    const copyReportBtn = document.getElementById("copyReportBtn");
+    const darkModeToggle = document.getElementById("darkModeToggle");
+
+    let currentFilter = "ALL";
+    let showAllHistory = false;
+    let lastReportText = "";
+
+    function applyDarkMode(enabled) {
+      document.body.classList.toggle("dark-mode", enabled);
+      darkModeToggle.setAttribute("aria-pressed", String(enabled));
+      darkModeToggle.innerHTML = enabled
+        ? `<i class="bi bi-sun me-1" aria-hidden="true"></i> Light mode`
+        : `<i class="bi bi-moon-stars me-1" aria-hidden="true"></i> Dark mode`;
+      localStorage.setItem(THEME_KEY, enabled ? "1" : "0");
+    }
+
+    darkModeToggle.addEventListener("click", () => {
+      const nextState = !document.body.classList.contains("dark-mode");
+      applyDarkMode(nextState);
+    });
+
+    applyDarkMode(localStorage.getItem(THEME_KEY) === "1");
+
+    const HIGHLIGHT_RULES = [
+      {
+        regex: /\b(?:registration\s+fee|processing\s+fee|security\s+deposit|pay\s+to\s+apply|upfront\s+fee)\b/gi,
+        guardNegation: true
+      },
+      {
+        regex: /\b(?:pay\s+for\s+training|training\s+fee)\b/gi,
+        guardNegation: true
+      },
+      {
+        regex: /\b(?:guaranteed\s+(?:placement|job|selection)|100%\s+placement)\b/gi,
+        guardNegation: true
+      },
+      {
+        regex: /\b(?:no\s+interview|immediate\s+selection|direct\s+joining|spot\s+offer)\b/gi,
+        guardNegation: false
+      },
+      {
+        regex: /\b(?:otp|share\s+(?:your\s+)?bank\s+details|provide\s+(?:your\s+)?bank\s+(?:account|details)|cvv|upi\s+pin|enter\s+(?:your\s+)?card\s+details)\b/gi,
+        guardNegation: true
+      },
+      {
+        regex: /\b(?:whatsapp\s+only|telegram\s+only|dm\s+for\s+details)\b/gi,
+        guardNegation: false
+      },
+      {
+        regex: /\b(?:earn\s+(?:₹|rs\.?|inr)?\s?\d[\d,]{3,}\s*(?:per\s+day|daily|\/day)|easy\s+money|part[- ]time\s+earn\s+huge)\b/gi,
+        guardNegation: false
+      }
+    ];
+
+    const NEGATION_PREFIX_RE = /\b(?:(?:no|never|not|don['’]t|without|zero)\s+(?:\w+\s+){0,2}|(?:never|not|don['’]t)\s+(?:ask|request|charge|collect|demand)\w*\s+(?:\w+\s+){0,5})$/i;
+
+    function isNegatedHighlight(text, startIndex) {
+      const windowStart = Math.max(0, startIndex - 60);
+      const preceding = text.slice(windowStart, startIndex);
+      return NEGATION_PREFIX_RE.test(preceding);
+    }
+
+    document.getElementById("loadSampleScam").addEventListener("click", () => {
+      jobText.value = `Role: Data Entry Executive\nSalary: Rs. 5000 per day\nLocation: Work From Home\nNo interview, immediate selection! Guaranteed placement for freshers. Registration fee required Rs. 999. Share OTP and bank details on WhatsApp only to confirm your spot offer.`;
+      updateCharCount();
+    });
+
+    document.getElementById("loadSampleReal").addEventListener("click", () => {
+      jobText.value = `Company: VedaCloud Systems\nRole: Systems Engineer Trainee\nLocation: Chennai, Hybrid\nExperience: Freshers (0-1 years)\nSalary: 3.6 LPA\nDescription: We are hiring B.Tech Computer Science graduates to work with our application development and analytics teams. We never charge a registration fee, and candidates will complete a technical assessment and formal interview process.`;
+      updateCharCount();
+    });
+
+    function updateCharCount() {
+      charCount.textContent = `${jobText.value.length} characters`;
+    }
+    jobText.addEventListener("input", updateCharCount);
+
+    clearBtn.addEventListener("click", () => {
+      jobText.value = "";
+      updateCharCount();
+      resultsSection.classList.add("d-none");
+      resultsSection.classList.remove("fade-in-result");
+      errorBox.classList.add("d-none");
+      emptyStateCard.classList.remove("d-none");
+    });
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("d-none");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatLocationDisplay(locationVal) {
+      if (!locationVal || locationVal === "Not specified") return "Not specified";
+      const rawInput = jobText.value;
+      const locMatch = rawInput.match(/(?:location|place|city|work location)\s*[:\-]\s*([^\n]+)/i);
+      if (locMatch && locMatch[1]) {
+        const fullLine = locMatch[1].trim().replace(/[.]+$/, "");
+        if (fullLine.toLowerCase().includes(String(locationVal).toLowerCase())) {
+          return fullLine;
+        }
+      }
+      return locationVal;
+    }
+
+    function buildHighlightedText(sourceText, isSuspicious) {
+      if (!isSuspicious) {
+        return escapeHtml(sourceText);
+      }
+
+      const matches = [];
+      HIGHLIGHT_RULES.forEach(({ regex, guardNegation }) => {
+        const flags = regex.flags.includes("g") ? regex.flags : regex.flags + "g";
+        const r = new RegExp(regex.source, flags);
+        let m;
+        while ((m = r.exec(sourceText)) !== null) {
+          if (!m[0]) break;
+          if (guardNegation && isNegatedHighlight(sourceText, m.index)) {
+            continue;
+          }
+          matches.push({ start: m.index, end: m.index + m[0].length });
+        }
+      });
+
+      if (matches.length === 0) {
+        return escapeHtml(sourceText);
+      }
+
+      matches.sort((a, b) => a.start - b.start || b.end - a.end);
+      const merged = [];
+      for (const item of matches) {
+        if (!merged.length || item.start > merged[merged.length - 1].end) {
+          merged.push({ ...item });
+        } else if (item.end > merged[merged.length - 1].end) {
+          merged[merged.length - 1].end = item.end;
+        }
+      }
+
+      let html = "";
+      let cursor = 0;
+      for (const seg of merged) {
+        html += escapeHtml(sourceText.slice(cursor, seg.start));
+        html += `<mark class="risk-highlight" title="Flagged risky phrase">${escapeHtml(sourceText.slice(seg.start, seg.end))}</mark>`;
+        cursor = seg.end;
+      }
+      html += escapeHtml(sourceText.slice(cursor));
+      return html;
+    }
+
+    function buildReportText(sourceText, data, formattedLocation) {
+      const isSuspicious = data.label === "SUSPICIOUS";
+      const flagCount = Array.isArray(data.flagged_phrases) ? data.flagged_phrases.length : 0;
+      const verdictText = isSuspicious ? "Suspicious" : "Likely Genuine";
+      const summaryText = isSuspicious
+        ? `${flagCount} warning ${flagCount === 1 ? "sign" : "signs"} found. Do not pay or share any details.`
+        : "Still verify on the company's careers page.";
+
+      const lines = [
+        `JobGuard Report — ${verdictText}`,
+        summaryText,
+        `Model score: ${data.suspicion_score}% | Rule flags: ${flagCount}`,
+        `Company: ${data.extracted.company} | Role: ${data.extracted.role} | Location: ${formattedLocation}`
+      ];
+      if (flagCount > 0) {
+        lines.push(`Flags: ${data.flagged_phrases.join(", ")}`);
+      }
+      if (Array.isArray(data.reasons) && data.reasons.length > 0) {
+        lines.push(`Reasons: ${data.reasons.join(" ")}`);
+      }
+      return lines.join("\n");
+    }
+
+    function renderResults(data, sourceText = jobText.value) {
+      const banner = document.getElementById("predictionBanner");
+      const gauge = document.getElementById("scoreGauge");
+      const isSuspicious = data.label === "SUSPICIOUS";
+      const flagCount = Array.isArray(data.flagged_phrases) ? data.flagged_phrases.length : 0;
+      const clampedScore = Math.min(100, Math.max(0, Number(data.suspicion_score) || 0));
+
+      banner.className = `card p-4 mb-4 ${isSuspicious ? "status-banner-suspicious" : "status-banner-genuine"}`;
+      document.getElementById("predictionLabel").innerHTML = isSuspicious
+        ? `<i class="bi bi-exclamation-octagon-fill me-2" aria-hidden="true"></i>Suspicious`
+        : `<i class="bi bi-patch-check-fill me-2" aria-hidden="true"></i>Likely Genuine`;
+
+      document.getElementById("plainVerdictSummary").textContent = isSuspicious
+        ? `${flagCount} warning ${flagCount === 1 ? "sign" : "signs"} found. Do not pay or share any details.`
+        : "Still verify on the company's careers page.";
+
+      document.getElementById("suspicionScoreVal").textContent = `${data.suspicion_score}%`;
+      document.getElementById("ruleFlagsCountVal").textContent = `${flagCount}`;
+
+      const gaugeColor = clampedScore >= 50 || isSuspicious ? "#ef4444" : "#10b981";
+      gauge.style.setProperty("--gauge-pct", clampedScore);
+      gauge.style.setProperty("--gauge-color", gaugeColor);
+
+      document.getElementById("ruleTriggerNote").textContent = isSuspicious
+        ? (data.suspicion_score < 50 && flagCount > 0
+            ? "Flagged by rule checks even though ML model score is below 50%."
+            : "Flagged by ML model score and/or rule checks.")
+        : "ML model score is below 50% with no high-risk rule triggers.";
+
+      const formattedLocation = formatLocationDisplay(data.extracted.location);
+      document.getElementById("extCompany").textContent = data.extracted.company;
+      document.getElementById("extRole").textContent = data.extracted.role;
+      document.getElementById("extSalary").textContent = data.extracted.salary;
+      document.getElementById("extLocation").textContent = formattedLocation;
+      document.getElementById("extExperience").textContent = data.extracted.experience;
+
+      document.getElementById("highlightedPostText").innerHTML = buildHighlightedText(sourceText, isSuspicious);
+
+      const kwContainer = document.getElementById("keywordsContainer");
+      kwContainer.innerHTML = "";
+      if (flagCount > 0) {
+        data.flagged_phrases.forEach(phrase => {
+          const badge = document.createElement("span");
+          badge.className = "badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-2 text-wrap text-start";
+          badge.innerHTML = `<i class="bi bi-exclamation-circle-fill me-1" aria-hidden="true"></i>${escapeHtml(phrase)}`;
+          kwContainer.appendChild(badge);
+        });
+      } else {
+        kwContainer.innerHTML = `<span class="text-success small"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>No rule flags triggered.</span>`;
+      }
+
+      const reasonsList = document.getElementById("reasonsList");
+      reasonsList.innerHTML = "";
+      data.reasons.forEach(reason => {
+        const li = document.createElement("li");
+        li.textContent = reason;
+        reasonsList.appendChild(li);
+      });
+
+      lastReportText = buildReportText(sourceText, data, formattedLocation);
+      copyReportBtn.innerHTML = `<i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy report`;
+
+      emptyStateCard.classList.add("d-none");
+      resultsSection.classList.remove("d-none");
+      resultsSection.classList.remove("fade-in-result");
+      void resultsSection.offsetWidth;
+      resultsSection.classList.add("fade-in-result");
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    copyReportBtn.addEventListener("click", async () => {
+      if (!lastReportText) return;
+      try {
+        await navigator.clipboard.writeText(lastReportText);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = lastReportText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+      }
+      copyReportBtn.innerHTML = `<i class="bi bi-check2 me-1" aria-hidden="true"></i> Copied`;
+      setTimeout(() => {
+        copyReportBtn.innerHTML = `<i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy report`;
+      }, 1800);
+    });
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(text, data) {
+      const normalizedText = text.trim().replace(/\s+/g, " ");
+      const history = getHistory().filter(
+        item => item.fullText.trim().replace(/\s+/g, " ") !== normalizedText
+      );
+
+      const entry = {
+        id: Date.now(),
+        timestamp: new Date().toLocaleString(),
+        preview: text.slice(0, 70) + (text.length > 70 ? "..." : ""),
+        fullText: text,
+        result: data
+      };
+      history.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 20)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      const filtered = history.filter(item => {
+        if (currentFilter === "SUSPICIOUS") return item.result.label === "SUSPICIOUS";
+        if (currentFilter === "GENUINE") return item.result.label !== "SUSPICIOUS";
+        return true;
+      });
+
+      historyList.innerHTML = "";
+      if (filtered.length === 0) {
+        historyList.innerHTML = `<p class="text-muted small mb-0">No matching checks in history.</p>`;
+        showMoreHistoryBtn.classList.add("d-none");
+        return;
+      }
+
+      const visibleItems = showAllHistory ? filtered : filtered.slice(0, 5);
+
+      visibleItems.forEach(item => {
+        const isSuspicious = item.result.label === "SUSPICIOUS";
+        const div = document.createElement("div");
+        div.className = "border rounded p-2 history-item";
+        div.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
+            <span class="badge ${isSuspicious ? "bg-danger" : "bg-success"}">
+              <i class="bi ${isSuspicious ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill"} me-1" aria-hidden="true"></i>${isSuspicious ? "Suspicious" : "Likely Genuine"}
+            </span>
+            <span class="text-muted" style="font-size: 0.72rem;">${escapeHtml(item.timestamp)}</span>
+          </div>
+          <div class="small text-secondary text-truncate history-preview"></div>
+        `;
+        div.querySelector(".history-preview").textContent = item.preview;
+        div.addEventListener("click", () => {
+          jobText.value = item.fullText;
+          updateCharCount();
+          renderResults(item.result, item.fullText);
+        });
+        historyList.appendChild(div);
+      });
+
+      if (filtered.length > 5) {
+        showMoreHistoryBtn.classList.remove("d-none");
+        showMoreHistoryBtn.textContent = showAllHistory ? "Show less" : `Show more (${filtered.length - 5} more)`;
+      } else {
+        showMoreHistoryBtn.classList.add("d-none");
+      }
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.getAttribute("data-filter");
+        showAllHistory = false;
+        renderHistory();
+      });
+    });
+
+    showMoreHistoryBtn.addEventListener("click", () => {
+      showAllHistory = !showAllHistory;
+      renderHistory();
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem(HISTORY_KEY);
+      showAllHistory = false;
+      renderHistory();
+    });
+
+    checkBtn.addEventListener("click", async () => {
+      const text = jobText.value.trim();
+      errorBox.classList.add("d-none");
+
+      if (!text) {
+        showError("Please paste a job description before checking.");
+        return;
+      }
+
+      loadingBox.classList.remove("d-none");
+      resultsSection.classList.add("d-none");
+      emptyStateCard.classList.add("d-none");
+      checkBtn.disabled = true;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to analyze job description.");
+        }
+
+        renderResults(data, text);
+        saveToHistory(text, data);
+      } catch (err) {
+        showError(`Connection error: Make sure your Flask server is running on http://127.0.0.1:5000 (${err.message})`);
+        if (resultsSection.classList.contains("d-none")) {
+          emptyStateCard.classList.remove("d-none");
+        }
+      } finally {
+        loadingBox.classList.add("d-none");
+        checkBtn.disabled = false;
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
